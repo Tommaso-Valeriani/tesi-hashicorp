@@ -1,0 +1,16 @@
+# template client nomad
+datacenter = "dc1"
+name       = "${name}"
+data_dir   = "/opt/nomad/data"
+bind_addr  = "0.0.0.0"
+
+advertise {
+  http = "${ip}"
+  rpc  = "${ip}"
+  serf = "${ip}"
+}
+
+client {
+  enabled = true
+  servers = ["${server_ip}:4647"]
+}

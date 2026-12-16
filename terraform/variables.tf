@@ -29,10 +29,16 @@ variable "nodes" {
     ip     = string
     cores  = number
     memory = number
+    role   = string
   }))
   default = {
-    "nomad-server-1" = { vm_id = 200, ip = "192.168.60.30", cores = 1, memory = 1024 }
-    "nomad-client-1" = { vm_id = 201, ip = "192.168.60.31", cores = 2, memory = 2048 }
-    "nomad-client-2" = { vm_id = 202, ip = "192.168.60.32", cores = 2, memory = 2048 }
+    "nomad-server-1" = { vm_id = 200, ip = "192.168.60.30", cores = 1, memory = 1024, role = "server" }
+    "nomad-client-1" = { vm_id = 201, ip = "192.168.60.31", cores = 2, memory = 2048, role = "client" }
+    "nomad-client-2" = { vm_id = 202, ip = "192.168.60.32", cores = 2, memory = 2048, role = "client" }
   }
+}
+
+variable "ssh_private_key_file" {
+  type    = string
+  default = "~/.ssh/id_ed25519"
 }

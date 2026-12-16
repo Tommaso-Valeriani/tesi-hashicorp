@@ -1,0 +1,16 @@
+# template server nomad
+datacenter = "dc1"
+name       = "${name}"
+data_dir   = "/opt/nomad/data"
+bind_addr  = "0.0.0.0"
+
+advertise {
+  http = "${ip}"
+  rpc  = "${ip}"
+  serf = "${ip}"
+}
+
+server {
+  enabled          = true
+  bootstrap_expect = 1
+}

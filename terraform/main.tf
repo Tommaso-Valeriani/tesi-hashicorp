@@ -55,3 +55,44 @@ resource "proxmox_virtual_environment_vm" "nomad_node" {
     }
   }
 }
+
+locals {
+  server_ip = one([for n in var.nodes : n.ip if n.role == "server"])
+
+  nomad_conf = {
+    for name, n in var.nodes : name => templatefile(
+      "${path.module}/templates/nomad-${n.role}.hcl.tftpl",
+      { name = name, ip = n.ip, server_ip = local.server_ip }
+    )
+  }
+}
+
+resource "terraform_data" "nomad_config" {
+  for_each = var.nodes
+
+  triggers_replace = [
+    proxmox_virtual_environment_vm.nomad_node[each.key].id,
+    local.nomad_conf[each.key],
+  ]
+
+  connection {
+    type        = "ssh"
+    host        = each.value.ip
+    user        = "ubuntu"
+    private_key = file(pathexpand(var.ssh_private_key_file))
+  }
+
+  provisioner "file" {
+    content     = local.nomad_conf[each.key]
+    destination = "/tmp/nomad.hcl"
+  }
+
+  provisioner "remote-exec" {
+    inline = [
+      "sudo mv /tmp/nomad.hcl /etc/nomad.d/nomad.hcl",
+      "sudo chown root:root /etc/nomad.d/nomad.hcl",
+      "sudo systemctl enable nomad",
+      "sudo systemctl restart nomad",
+    ]
+  }
+}
