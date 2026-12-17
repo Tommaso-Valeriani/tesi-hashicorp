@@ -16,7 +16,7 @@ virtuali (Terraform) e applicazioni a container (Nomad) su un nodo Proxmox VE.
 - IP_NODO, presente al punto 2, indica l'indirizzo del nodo Proxmox.
 - La chiave pubblica, presente al punto 2, e' intesa come la chiave pubblica della macchina Linux di lavoro.
 
-Gli indirizzi del piano IP sono quelli presenti nell'ambiente di test, vanno adattati vanno adattati al proprio ambiente.
+Gli indirizzi del piano IP sono quelli presenti nell'ambiente di test, vanno adattati al proprio ambiente.
 
 ## 0. Accessi a Proxmox (manuale una volta sola)
 1. Utente `terraform@pve`.
