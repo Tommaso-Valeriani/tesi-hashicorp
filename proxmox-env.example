@@ -1,0 +1,7 @@
+# Copia in ~/.proxmox-env, adatta i valori e proteggilo con: chmod 600 ~/proxmox-env
+# Questo file contiene segreti: NON va mai messo nel repository.
+
+export PROXMOX_VE_API_TOKEN='utente@pve!nome-token=SEGRETO'
+export PKR_VAR_proxmox_token='SEGRETO'
+export TF_CLI_ARGS_apply='-parallelism=1'
+export NOMAD_ADDR='http://IP_SERVER_NOMAD:4646'

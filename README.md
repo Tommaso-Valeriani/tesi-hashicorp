@@ -16,20 +16,29 @@ virtuali (Terraform) e applicazioni a container (Nomad) su un nodo Proxmox VE.
 - IP_NODO, presente al punto 2, indica l'indirizzo del nodo Proxmox.
 - La chiave pubblica, presente al punto 2, e' intesa come la chiave pubblica della macchina Linux di lavoro.
 
+Gli indirizzi del piano IP sono quelli presenti nell'ambiente di test, vanno adattati vanno adattati al proprio ambiente.
+
 ## 0. Accessi a Proxmox (manuale una volta sola)
 1. Utente `terraform@pve`.
 2. Permessi sul path `/` con Propagate: `PVEVMAdmin`, `PVEDatastoreUser`, `PVESDNUser`.
 3. API token `token` per quell'utente, **senza** Privilege Separation.
 
 ## 1. Variabili d'ambiente
-File `~/.proxmox-env` (fuori dal repository, `chmod 600`), poi `source ~/.proxmox-env`:
+I segreti e l'indirizzo di Nomad vivono in un file **esterno** dal repository.
+Il file puo' essere creato a partire dall'esempio:
 ```
-export PROXMOX_VE_API_TOKEN='terraform@pve!token=SEGRETO'
-export PKR_VAR_proxmox_token='SEGRETO'
-export TF_CLI_ARGS_apply='-parallelism=1'
-export NOMAD_ADDR='http://192.168.60.30:4646'
+cp proxmox-env.example ~/.proxmox-env
+nano ~/.proxmox-env
+chmod 600 ~/.proxmox-env
 ```
-(Parallelism=1 evita che, al lancio di terraform, una o piu' VM non vengano create causa concorrenza)
+
+Prima di lanciare Packer, Terraform o Nomad, in **ogni** terminale nuovo, carica le variabili:
+```
+source ~/.proxmox-env
+```
+
+Tramite source le variabili restano nel terminale corrente, se un comando lamenta di un token mancante o vuoto, spesso
+ci si e' dimenticati questo passo.
 
 ## 2. Template di base (ID 9000)
 Copia la chiave pubblica sul nodo e lancia lo script:
@@ -42,18 +51,26 @@ ssh root@IP_NODO 'bash /root/create-base-template.sh /tmp/chiave-ssh.pub'
 ## 3. Template finale con Packer (ID 9010)
 ```
 cd packer
+cp packer.auto.pkrvars.hcl.example packer.auto.pkrvars.hcl
+nano packer.auto.pkrvars.hcl	# adatta i valori al tuo ambiente
 packer init .
 packer validate .
 packer build .
 ```
 
+I file veri (*.auto.pkrvars.hcl) sono esclusi da Git, nel repository e' presente esclusivamente l'esempio.
+
 ## 4. VM con Terraform
 ```
 cd terraform
+cp terraform.tfvars.example terraform.tfvars
+nano terraform.tfvars	# adatta i valori al tuo ambiente 
 terraform init
 terraform plan
 terraform apply
 ```
+
+I file veri (*.tfvars) sono esclusi da Git, nel repository e' presente esclusivamente l'esempio.
 Crea un server e due client Nomad e ne scrive la configurazione.
 Verifica: `nomad server members` e `nomad node status`.
 
