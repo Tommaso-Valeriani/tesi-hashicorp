@@ -18,7 +18,7 @@ virtuali (Terraform) e applicazioni a container (Nomad) su un nodo Proxmox VE.
 
 Gli indirizzi del piano IP sono quelli presenti nell'ambiente di test, vanno adattati al proprio ambiente.
 
-## 0. Accessi a Proxmox (manuale una volta sola)
+## 0. Accessi a Proxmox
 1. Utente `terraform@pve`.
 2. Permessi sul path `/` con Propagate: `PVEVMAdmin`, `PVEDatastoreUser`, `PVESDNUser`.
 3. API token `token` per quell'utente, **senza** Privilege Separation.
@@ -80,6 +80,8 @@ cd nomad
 nomad job run web.nomad.hcl
 nomad job status web
 ```
+
+Congratulazioni, hai appena creato la tua prima implementazione semplice di Nomad
 
 ## Problemi noti
 - Il plugin `proxmox-clone` di Packer reimposta controller disco, CPU e tipo di OS ai suoi
