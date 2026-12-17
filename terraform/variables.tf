@@ -1,26 +1,58 @@
 variable "proxmox_endpoint" {
-  type    = string
-  default = "https://192.168.60.21:8006/"
+  type        = string
+  description = "URL dell'API di Proxmox, es. https://IP:8006/"
 }
 
 variable "proxmox_node" {
-  type    = string
-  default = "pve00"
+  type        = string
+  description = "Nome del nodo Proxmox, es. pve"
+}
+
+variable "insecure_tls" {
+  type        = bool
+  default     = false
+  description = "true se il certificato di Proxmox e' autofirmato"
 }
 
 variable "template_vm_id" {
-  type    = number
-  default = 9010
+  type        = number
+  default     = 9010
+  description = "ID del template creato con Packer"
+}
+
+variable "network_bridge" {
+  type    = string
+  default = "vmbr0"
+}
+
+variable "datastore_id" {
+  type        = string
+  description = "Storage dove stanno i dischi delle VM e il disco cloud-init"
 }
 
 variable "gateway" {
+  type        = string
+  description = "Gateway della rete"
+}
+
+variable "network_prefix" {
+  type    = number
+  default = 24
+}
+
+variable "vm_username" {
   type    = string
-  default = "192.168.60.1"
+  default = "ubuntu"
 }
 
 variable "ssh_public_key_file" {
   type    = string
   default = "~/.ssh/id_ed25519.pub"
+}
+
+variable "ssh_private_key_file" {
+  type    = string
+  default = "~/.ssh/id_ed25519"
 }
 
 variable "nodes" {
@@ -31,14 +63,5 @@ variable "nodes" {
     memory = number
     role   = string
   }))
-  default = {
-    "nomad-server-1" = { vm_id = 200, ip = "192.168.60.30", cores = 1, memory = 1024, role = "server" }
-    "nomad-client-1" = { vm_id = 201, ip = "192.168.60.31", cores = 2, memory = 2048, role = "client" }
-    "nomad-client-2" = { vm_id = 202, ip = "192.168.60.32", cores = 2, memory = 2048, role = "client" }
-  }
-}
-
-variable "ssh_private_key_file" {
-  type    = string
-  default = "~/.ssh/id_ed25519"
+  description = "Macchine da creare: nome => caratteristiche (role: server o client)"
 }

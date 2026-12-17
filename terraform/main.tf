@@ -9,7 +9,7 @@ terraform {
 
 provider "proxmox" {
   endpoint = var.proxmox_endpoint
-  insecure = true
+  insecure = var.insecure_tls
 }
 
 resource "proxmox_virtual_environment_vm" "nomad_node" {
@@ -37,20 +37,20 @@ resource "proxmox_virtual_environment_vm" "nomad_node" {
   }
 
   network_device {
-    bridge = "vmbr0"
+    bridge = var.network_bridge
     model  = "virtio"
   }
 
   initialization {
-    datastore_id = "Raid1ZFS"
+    datastore_id = var.datastore_id
     ip_config {
       ipv4 {
-        address = "${each.value.ip}/24"
+        address = "${each.value.ip}/${var.network_prefix}"
         gateway = var.gateway
       }
     }
     user_account {
-      username = "ubuntu"
+      username = var.vm_username
       keys     = [trimspace(file(pathexpand(var.ssh_public_key_file)))]
     }
   }
@@ -78,7 +78,7 @@ resource "terraform_data" "nomad_config" {
   connection {
     type        = "ssh"
     host        = each.value.ip
-    user        = "ubuntu"
+    user        = var.vm_username
     private_key = file(pathexpand(var.ssh_private_key_file))
   }
 
