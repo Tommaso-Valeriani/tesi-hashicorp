@@ -1,0 +1,13 @@
+datacenter       = "dc1"
+node_name        = "${name}"
+data_dir         = "/opt/consul"
+bind_addr        = "${ip}"
+advertise_addr   = "${ip}"
+client_addr      = "127.0.0.1 ${ip}"
+server           = true
+bootstrap_expect = 1
+retry_join       = ["${ip}"]
+
+ui_config {
+  enabled = true
+}
