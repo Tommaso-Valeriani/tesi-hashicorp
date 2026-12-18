@@ -15,6 +15,18 @@ job "web" {
       }
     }
 
+    service {
+      name = "web"
+      port = "http"
+
+      check {
+        type     = "http"
+        path     = "/"
+        interval = "10s"
+        timeout  = "2s"
+      }
+    }
+
     task "nginx" {
       driver = "docker"
 
