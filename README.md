@@ -3,11 +3,12 @@ Infrastruttura descritta interamente da codice: template di VM (Packer), macchin
 virtuali (Terraform) e applicazioni a container (Nomad) su un nodo Proxmox VE.
 
 ## Struttura
-- `proxmox/`   script da eseguire sul nodo (template di base)
-- `packer/`    template finale con Docker, Nomad e Consul
-- `terraform/` VM e configurazione di Nomad
-- `nomad/`     job (applicazioni)
-- `docs/`      note
+- `proxmox/`     script da eseguire sul nodo (template di base)
+- `packer/`      template finale con Docker, Nomad e Consul
+- `terraform/`   VM e configurazione di Nomad
+  - `templates/` modelli (`.tftpl`) dei file di configurazione di Consul e Nomad
+- `nomad/`       job (applicazioni)
+- `docs/`        note
 
 ## Prerequisiti
 - Proxmox VE (testato con 9.3.1), nodo `pve00`, storage `Raid1ZFS`, bridge `vmbr0`.
@@ -15,6 +16,7 @@ virtuali (Terraform) e applicazioni a container (Nomad) su un nodo Proxmox VE.
 - Piano IP (rete /24, gateway 192.168.60.1): server Nomad .30, client .31 e seguenti, VM temporanea di Packer .39.
 - IP_NODO, presente al punto 2, indica l'indirizzo del nodo Proxmox.
 - La chiave pubblica, presente al punto 2, e' intesa come la chiave pubblica della macchina Linux di lavoro.
+- Il CLI di Nomad sulla macchina di lavoro (`sudo apt install nomad`), con il servizio disattivato (`sudo systemctl disable --now nomad`), viene utilizzato esclusivamente come client.
 
 Gli indirizzi del piano IP sono quelli presenti nell'ambiente di test, vanno adattati al proprio ambiente.
 
@@ -60,7 +62,7 @@ packer build .
 
 I file veri (*.auto.pkrvars.hcl) sono esclusi da Git, nel repository e' presente esclusivamente l'esempio.
 
-## 4. VM con Terraform
+## 4. VM, Consul e Nomad con Terraform
 ```
 cd terraform
 cp terraform.tfvars.example terraform.tfvars
@@ -70,20 +72,55 @@ terraform plan
 terraform apply
 ```
 
+Terraform esegue, nell'ordine:
+1. clonazione del template 9010 in un server e due client (usando la mappa `nodes`, con un `role` per macchina);
+2. copia via SSH la configurazione di Consul (modelli in `terraform/templates/`) e riavvia il servizio;
+3. copia la configurazione di Nomad, che dipende da quella di Consul, e riavvia il servizio.
+
+I modelli `.tftpl` sono compilati con `templatefile()` usando nome, IP e IP del server di ciascuna macchina. Cambiare RAM o core nella mappa `nodes` riavvia le VM.
 I file veri (*.tfvars) sono esclusi da Git, nel repository e' presente esclusivamente l'esempio.
-Crea un server e due client Nomad e ne scrive la configurazione.
-Verifica: `nomad server members` e `nomad node status`.
+
+Verifica:
+```
+ssh ubuntu@IP_SERVER 'consul members'
+ssh ubuntu@IP_SERVER 'consul catalog services'
+nomad server members
+nomad node status
+```
+
+Interfacce web:
+- Nomad su `http://IP_SERVER:4646`.
+- Consul su `http://IP_SERVER:8500`.
 
 ## 5. Primo job
+Con `NOMAD_ADDR` impostato (vedi punto 1):
 ```
 cd nomad
-nomad job run web.nomad.hcl
-nomad job status web
+nomad job run web.nomad.hcl          # nginx in due repliche (primo esperimento)
+nomad job run api.nomad.hcl          # servizio api, 2 istanze, registrato in Consul
+nomad job run frontend.nomad.hcl     # nginx che trova api tramite Consul
+nomad job status
 ```
 
-Congratulazioni, hai appena creato la tua prima implementazione semplice di Nomad
+`frontend` genera la propria configurazione con un blocco `template` che legge da
+Consul gli indirizzi di `api`: nei job non compare nessun IP.
+
+Verifica:
+```
+nomad job scale api 3
+for i in 1 2 3 4 5 6; do curl -s http://IP_CLIENT:8080; echo; done
+```
+
+Le risposte si alternano tra le istanze di `api`, e aumentano da sole quando le istanze
+crescono. Attenzione: `nomad job scale` cambia lo stato del cluster ma non il file,
+rilanciando `nomad job run api.nomad.hcl` si torna al `count` scritto nel file.
 
 ## Problemi noti
 - Il plugin `proxmox-clone` di Packer reimposta controller disco, CPU e tipo di OS ai suoi
   valori predefiniti: vanno dichiarati nel file, altrimenti la VM non parte.
 - Lo storage Proxmox serializza i cloni: Terraform va lanciato con `-parallelism=1`.
+- Il servizio Consul del server rischia di restare in `activating` e di venire riavviato da systemd ogni 90 secondi, anche se Consul funziona: senza `retry_join` il server non segnala a systemd
+  di essere pronto. Nel modello del server va specificato `retry_join` verso se stesso.
+- Un file generato da un blocco `template` di Nomad e montato nel container come
+  file singolo non si aggiorna: Nomad lo sostituisce con un file nuovo e Docker continua a vedere quello vecchio.
+  In `frontend.nomad.hcl`, all'interno della sezione `config`, va montata la cartella (`local:/etc/nginx/conf.d`).
