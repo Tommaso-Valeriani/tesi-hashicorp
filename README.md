@@ -15,12 +15,13 @@ virtuali (Terraform) e applicazioni a container (Nomad) su un nodo Proxmox VE.
 - Macchina Linux sulla stessa rete con Packer, Terraform e il CLI di Nomad, Git e una chiave SSH ed25519 (`~/.ssh/id_ed25519`).
 - Piano IP (rete /24, gateway 192.168.60.1): server Nomad .30, client .31 e seguenti, VM temporanea di Packer .39.
 - IP_NODO, presente al punto 2, indica l'indirizzo del nodo Proxmox.
-- La chiave pubblica, presente al punto 2, e' intesa come la chiave pubblica della macchina Linux di lavoro.
-- Il CLI di Nomad sulla macchina di lavoro (`sudo apt install nomad`), con il servizio disattivato (`sudo systemctl disable --now nomad`), viene utilizzato esclusivamente come client.
+- Chiave pubblica, presente al punto 2, e' intesa come la chiave pubblica della macchina Linux di lavoro.
+- CLI di Nomad sulla macchina di lavoro (`sudo apt install nomad`), con il servizio disattivato (`sudo systemctl disable --now nomad`), viene utilizzato esclusivamente come client.
 
 Gli indirizzi del piano IP sono quelli presenti nell'ambiente di test, vanno adattati al proprio ambiente.
+I file di uso effettivi (`*.auto.pkrvars.hcl`, `*.tfvars`, `.proxmox-env`) sono esclusi da Git, fare riferimento agli esempi forniti per dimensionare le metriche al proprio ambiente.
 
-## 0. Accessi a Proxmox
+## Accessi a Proxmox
 1. Utente `terraform@pve`.
 2. Permessi sul path `/` con Propagate: `PVEVMAdmin`, `PVEDatastoreUser`, `PVESDNUser`.
 3. API token `token` per quell'utente, **senza** Privilege Separation.
@@ -60,8 +61,6 @@ packer validate .
 packer build .
 ```
 
-I file veri (*.auto.pkrvars.hcl) sono esclusi da Git, nel repository e' presente esclusivamente l'esempio.
-
 ## 4. VM, Consul e Nomad con Terraform
 ```
 cd terraform
@@ -92,8 +91,8 @@ Interfacce web:
 - Nomad su `http://IP_SERVER:4646`.
 - Consul su `http://IP_SERVER:8500`.
 
-## 5. Primo job
-Con `NOMAD_ADDR` impostato (vedi punto 1):
+## 5. Job
+Con `NOMAD_ADDR` impostato, per il collegamento al server Nomad (vedi punto 1):
 ```
 cd nomad
 nomad job run web.nomad.hcl          # nginx in due repliche (primo esperimento)
@@ -102,8 +101,7 @@ nomad job run frontend.nomad.hcl     # nginx che trova api tramite Consul
 nomad job status
 ```
 
-`frontend` genera la propria configurazione con un blocco `template` che legge da
-Consul gli indirizzi di `api`: nei job non compare nessun IP.
+`frontend` genera la propria configurazione con un blocco `template`, che ottiene da Consul gli indirizzi di `api`.
 
 Verifica:
 ```
@@ -111,8 +109,7 @@ nomad job scale api 3
 for i in 1 2 3 4 5 6; do curl -s http://IP_CLIENT:8080; echo; done
 ```
 
-Le risposte si alternano tra le istanze di `api`, e aumentano da sole quando le istanze
-crescono. Attenzione: `nomad job scale` cambia lo stato del cluster ma non il file,
+Le risposte si alternano tra le istanze di `api`, e aumentano quando le istanze crescono. Attenzione: `nomad job scale` cambia lo stato del cluster ma non il file,
 rilanciando `nomad job run api.nomad.hcl` si torna al `count` scritto nel file.
 
 ## Problemi noti
