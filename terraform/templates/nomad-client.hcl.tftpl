@@ -13,6 +13,12 @@ advertise {
 client {
   enabled = true
   servers = ["${server_ip}:4647"]
+  %{ for v in host_volumes }
+    host_volume "${v}" {
+      path      = "/opt/nomad/volumes/${v}"
+      read_only = false
+    }
+  %{ endfor }
 }
 
 consul {

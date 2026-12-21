@@ -62,7 +62,7 @@ locals {
   nomad_conf = {
     for name, n in var.nodes : name => templatefile(
       "${path.module}/templates/nomad-${n.role}.hcl.tftpl",
-      { name = name, ip = n.ip, server_ip = local.server_ip }
+      { name = name, ip = n.ip, server_ip = local.server_ip, host_volumes = n.host_volumes }
     )
   }
 
@@ -96,12 +96,15 @@ resource "terraform_data" "nomad_config" {
   }
 
   provisioner "remote-exec" {
-    inline = [
-      "sudo mv /tmp/nomad.hcl /etc/nomad.d/nomad.hcl",
-      "sudo chown root:root /etc/nomad.d/nomad.hcl",
-      "sudo systemctl enable nomad",
-      "sudo systemctl restart nomad",
-    ]
+    inline = concat(
+      [for v in each.value.host_volumes : "sudo mkdir -p /opt/nomad/volumes/${v}"],
+      [
+        "sudo mv /tmp/nomad.hcl /etc/nomad.d/nomad.hcl",
+        "sudo chown root:root /etc/nomad.d/nomad.hcl",
+        "sudo systemctl enable nomad",
+        "sudo systemctl restart nomad",
+      ]
+    )
   }
 }
 

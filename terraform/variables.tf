@@ -62,6 +62,7 @@ variable "nodes" {
     cores  = number
     memory = number
     role   = string
+    host_volumes = optional(list(string), [])
   }))
   description = "Macchine da creare: nome => caratteristiche (role: server o client)"
 }
