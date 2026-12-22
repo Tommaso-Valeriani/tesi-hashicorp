@@ -18,3 +18,11 @@ server {
 consul {
   address = "127.0.0.1:8500"
 }
+
+vault {
+  enabled = true
+  default_identity {
+    aud = ["vault.io"]
+    ttl = "1h"
+  }
+}

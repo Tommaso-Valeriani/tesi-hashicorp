@@ -24,3 +24,9 @@ client {
 consul {
   address = "127.0.0.1:8500"
 }
+
+vault {
+  enabled               = true
+  address               = "http://${server_ip}:8200"
+  jwt_auth_backend_path = "jwt-nomad"
+}
