@@ -1,4 +1,4 @@
-# Copia in ~/.proxmox-env, adatta i valori e proteggilo con: chmod 600 ~/proxmox-env
+# Copia in ~/.proxmox-env, adatta i valori e proteggilo con: chmod 600 ~/.proxmox-env
 # Questo file contiene segreti: NON va mai messo nel repository.
 
 export PROXMOX_VE_API_TOKEN='utente@pve!nome-token=SEGRETO'

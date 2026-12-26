@@ -9,6 +9,6 @@ gateway          = "192.168.1.1"
 
 nodes = {
   "nomad-server-1" = { vm_id = 200, ip = "192.168.1.30", cores = 1, memory = 1024, role = "server" }
-  "nomad-client-1" = { vm_id = 201, ip = "192.168.1.31", cores = 2, memory = 2048, role = "client" }
+  "nomad-client-1" = { vm_id = 201, ip = "192.168.1.31", cores = 2, memory = 2048, role = "client", host_volumes = ["mysql-data", "test-data"] }
   "nomad-client-2" = { vm_id = 202, ip = "192.168.1.32", cores = 2, memory = 2048, role = "client" }
 }
