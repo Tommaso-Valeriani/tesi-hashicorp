@@ -17,6 +17,7 @@ virtuali (Terraform) e applicazioni a container (Nomad) su un nodo Proxmox VE.
 - IP_NODO, presente al punto 2, indica l'indirizzo del nodo Proxmox.
 - Chiave pubblica, presente al punto 2, e' intesa come la chiave pubblica della macchina Linux di lavoro.
 - CLI di Nomad sulla macchina di lavoro (`sudo apt install nomad`), con il servizio disattivato (`sudo systemctl disable --now nomad`), viene utilizzato esclusivamente come client.
+- Docker installato sulla macchina di lavoro e un account Docker Hub.
 
 Gli indirizzi del piano IP sono quelli presenti nell'ambiente di test, vanno adattati al proprio ambiente.
 I file di uso effettivi (`*.auto.pkrvars.hcl`, `*.tfvars`, `.proxmox-env`) sono esclusi da Git, fare riferimento agli esempi forniti per dimensionare le metriche al proprio ambiente.
@@ -41,7 +42,7 @@ source ~/.proxmox-env
 ```
 
 Tramite source le variabili restano nel terminale corrente, se un comando lamenta di un token mancante o vuoto, spesso
-ci si e' dimenticati questo passo.
+non dono state caricate le variabili.
 
 ## 2. Template di base (ID 9000)
 Copia la chiave pubblica sul nodo e lancia lo script:
@@ -78,6 +79,7 @@ Terraform esegue, nell'ordine:
 
 I modelli `.tftpl` sono compilati con `templatefile()` usando nome, IP e IP del server di ciascuna macchina. Cambiare RAM o core nella mappa `nodes` riavvia le VM.
 I file veri (*.tfvars) sono esclusi da Git, nel repository e' presente esclusivamente l'esempio.
+Gli host volume (cartelle del client utilizzate per gestire i dati persistenti), vengono dichiarate tramite `host_volumes` all'interno della mappa `nodes`.
 
 Verifica:
 ```
@@ -111,6 +113,64 @@ for i in 1 2 3 4 5 6; do curl -s http://IP_CLIENT:8080; echo; done
 
 Le risposte si alternano tra le istanze di `api`, e aumentano quando le istanze crescono. Attenzione: `nomad job scale` cambia lo stato del cluster ma non il file,
 rilanciando `nomad job run api.nomad.hcl` si torna al `count` scritto nel file.
+
+## 6. Applicazione completa con volumi, segreti e database
+Il job `webapp` avvia MySQL e l'applicazione PHP. I dati vengono mantenuti in un host volume, le password in Vault, l'indirizzo del database deriva da Consul.
+
+### 6.1 Inizializzare Vault (una sola volta)
+Accesso al server tramite ssh:
+```
+ssh -t ubuntu@IP_SERVER
+export VAULT_ADDR=http://127.0.0.1:8200
+vault operator init -key-shares=1 -key-threshold=1
+vault operator unseal
+```
+
+`init` mostra la chiave di sblocco e il root token: vanno conservati fuori dal repository.
+Dopo ogni riavvio del server Vault torna sigillato e va ripetuto `vault operator unseal`.
+
+### 6.2 Collegare Vault e Nomad
+Dalla radice del repository, sulla macchina di lavoro:
+```
+scp vault/setup-nomad.sh ubuntu@IP_SERVER:
+```
+
+In seguito, sul server (il token si incolla al prompt):
+```
+export VAULT_ADDR=http://127.0.0.1:8200
+read -rs VAULT_TOKEN
+export VAULT_TOKEN
+bash setup-nomad.sh
+```
+
+### 6.3 Creare i segreti dell'applicazione
+Sempre sul server, con password casuali:
+```
+vault kv put secret/default/webapp/db password="$(openssl rand -hex 16)" root_password="$(openssl rand -hex 16)"
+```
+
+MySQL usa queste password solo al primo avvio con il volume vuoto: rigenerarle dopo non aggiorna il database.
+
+### 6.4 Costruire e pubblicare l'immagine
+```
+docker login
+IMAGE=UTENTE/lista-spesa TAG=1.0 ./app/build.sh
+```
+
+### 6.5 Avviare il job
+Dalla radice del repository, il job legge gli script SQL da `app/sql/`:
+```
+nomad job run -var="immagine=UTENTE/lista-spesa:1.0" nomad/webapp.nomad.hcl
+nomad job status webapp
+```
+
+L'applicazione risponde su `http://IP_CLIENT:8081/login.php`, sul client dove si trova il gruppo `web`.
+ 
+Per verificare la persistenza: inserisci un elemento nella lista, esegui `nomad job stop webapp`, rilancia il job e rileggi la lista.
+
+## Limiti attuali, possibili sviluppi futuri
+- Vault è senza TLS, con una sola chiave di sblocco e sblocco manuale.
+- Il database è legato al client che ospita il volume.
 
 ## Problemi noti
 - Il plugin `proxmox-clone` di Packer reimposta controller disco, CPU e tipo di OS ai suoi
