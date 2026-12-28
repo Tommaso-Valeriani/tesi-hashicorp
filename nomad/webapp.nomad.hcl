@@ -17,6 +17,7 @@ job "webapp" {
   # ---------------------------------------------------------------- database
   group "db" {
     count = 1
+    shutdown_delay = "5s"
 
     # Host volume dichiarato sul client, Nomad alloca il gruppo dove esiste.
     volume "dati" {
@@ -96,6 +97,7 @@ job "webapp" {
   group "web" {
     # Una sola replica: le sessioni PHP sono ancora su file.
     count = 1
+    shutdown_delay = "5s"
 
     network {
       port "http" {
