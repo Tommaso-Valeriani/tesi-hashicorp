@@ -162,9 +162,14 @@ Dalla radice del repository, il job legge gli script SQL da `app/sql/`:
 ```
 nomad job run -var="immagine=UTENTE/lista-spesa:1.0" nomad/webapp.nomad.hcl
 nomad job status webapp
+nomad alloc status ID-ALLOCAZIONE
 ```
 
-L'applicazione risponde su `http://IP_CLIENT:8081/login.php`, sul client dove si trova il gruppo `web`.
+L'applicazione risponde su `http://IP_CLIENT:8081/login.php`, sul client dove si trova il gruppo `web`. Per ottenere l'indirizzo IP del servizio, lanciare il comando `nomad alloc status ID-ALLOCAZIONE`, inserendo l'ID-ALLOCAZIONE corrispondente del gruppo web, ottenuto tramite `nomad job status webapp`.
+
+Credenziali di accesso al servizio (generate in automatico tramite lo script `02-popola.sql`):
+- Email: `test@example.com`
+- Password: `Password123!`
  
 Per verificare la persistenza: inserisci un elemento nella lista, esegui `nomad job stop webapp`, rilancia il job e rileggi la lista.
 
