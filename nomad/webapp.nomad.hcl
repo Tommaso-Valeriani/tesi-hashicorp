@@ -1,6 +1,6 @@
 # App "lista della spesa": database MySQL + PHP/Apache.
 # Da lanciare dalla radice del repository (i percorsi di file() partono da lì):
-#   nomad job run -var="immagine=tommasovaleriani/lista-spesa:1.0" nomad/webapp.nomad.hcl
+#   nomad job run -var="immagine=UTENTE/lista-spesa:1.0" nomad/webapp.nomad.hcl
 #
 # Il nome del job deve restare "webapp": la policy di Vault permette di leggere
 # solo i segreti sotto secret/default/<nome del job>/.
@@ -86,6 +86,11 @@ job "webapp" {
         data        = file("app/sql/02-popola.sql")
       }
 
+      template {
+        destination = "local/initdb/03-sessioni.sql"
+        data        = file("app/sql/03-sessioni.sql")
+      }
+
       resources {
         cpu    = 500
         memory = 1024
@@ -140,11 +145,11 @@ job "webapp" {
         destination = "local/db-host.env"
         env         = true
         data        = <<EOT
-          {{ range service "mysql" }}
-            DB_HOST={{ .Address }}
-            DB_PORT={{ .Port }}
-          {{ end }}
-          EOT
+        {{ range service "mysql" }}
+          DB_HOST={{ .Address }}
+          DB_PORT={{ .Port }}
+        {{ end }}
+        EOT
       }
 
       # Password da Vault
