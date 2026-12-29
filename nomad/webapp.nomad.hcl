@@ -100,13 +100,12 @@ job "webapp" {
 
   # ---------------------------------------------------------------- web
   group "web" {
-    # Una sola replica: le sessioni PHP sono ancora su file.
-    count = 1
+    # Due repliche: le sessioni PHP ora sono salvate sul database.
+    count = 2
     shutdown_delay = "5s"
 
     network {
       port "http" {
-        static = 8081 # porta fissa solo per le prove
         to     = 80
       }
     }
