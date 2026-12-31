@@ -104,6 +104,12 @@ job "webapp" {
     count = 2
     shutdown_delay = "5s"
 
+    constraint {
+      attribute = "${attr.unique.hostname}"
+      operator  = "!="
+      value     = "nomad-client-1"
+    }
+
     scaling {
       enabled = true
       max     = 6
