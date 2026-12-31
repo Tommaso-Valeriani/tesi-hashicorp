@@ -104,6 +104,30 @@ job "webapp" {
     count = 2
     shutdown_delay = "5s"
 
+    scaling {
+      enabled = true
+      max     = 6
+
+      policy {
+        evaluation_interval = "10s"
+        cooldown            = "1m"
+
+        check "cpu" {
+          source = "nomad-apm"
+          query  = "avg_cpu-allocated"
+
+          check_restart {
+            limit = 3
+            grace = "30s"
+          }
+
+          strategy "target-value" {
+            target = 70
+          }
+        }
+      }
+    }
+
     network {
       port "http" {
         to     = 80
@@ -144,7 +168,7 @@ job "webapp" {
         destination = "local/db-host.env"
         env         = true
         data        = <<EOT
-        {{ range service "mysql" }}
+        {{ range service "mysql|any" }}
           DB_HOST={{ .Address }}
           DB_PORT={{ .Port }}
         {{ end }}
@@ -163,7 +187,7 @@ job "webapp" {
       }
 
       resources {
-        cpu    = 200
+        cpu    = 500
         memory = 256
       }
     }

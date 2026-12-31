@@ -10,6 +10,11 @@ advertise {
   serf = "${ip}"
 }
 
+telemetry {
+  publish_allocation_metrics = true
+  publish_node_metrics       = true
+}
+
 client {
   enabled = true
   servers = ["${server_ip}:4647"]
