@@ -54,10 +54,11 @@ job "webapp" {
       }
 
       config {
-        image = "mysql:8.4"
-        ports = ["db"]
+        image   = "mysql:8.4"
+        ports   = ["db"]
         # Gli script di questa cartella girano solo al primo avvio (volume vuoto).
         volumes = ["local/initdb:/docker-entrypoint-initdb.d"]
+        args    = ["--max-connections=500"]
       }
 
       env {

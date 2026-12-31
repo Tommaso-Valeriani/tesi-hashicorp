@@ -1,0 +1,8 @@
+comando: ab -r -t 180 -n 1000000 -c 30 http://192.168.60.32/login.php
+exit code di ab: 0
+richieste completate: 201761
+richieste fallite: 0
+richieste al secondo: 1120.89
+massimo repliche attive: 2 (dopo 0 s)
+errori Nginx: 0
+risposte di errore per codice: {}

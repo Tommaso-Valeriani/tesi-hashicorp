@@ -1,0 +1,1 @@
+2026/12/31 17:52:23 [error] 902#902: *4620970 upstream timed out (110: Connection timed out) while reading response header from upstream, client: 192.168.60.105, server: , request: "GET /login.php HTTP/1.0", upstream: "http://192.168.60.33:30623/login.php", host: "192.168.60.32"

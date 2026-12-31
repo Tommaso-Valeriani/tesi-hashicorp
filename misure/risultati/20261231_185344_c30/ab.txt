@@ -1,0 +1,46 @@
+This is ApacheBench, Version 2.3 <$Revision: 1903618 $>
+Copyright 1996 Adam Twiss, Zeus Technology Ltd, http://www.zeustech.net/
+Licensed to The Apache Software Foundation, http://www.apache.org/
+
+Benchmarking 192.168.60.32 (be patient)
+Completed 100000 requests
+Completed 200000 requests
+Completed 300000 requests
+Finished 309963 requests
+
+
+Server Software:        nginx/1.27.5
+Server Hostname:        192.168.60.32
+Server Port:            80
+
+Document Path:          /login.php
+Document Length:        706 bytes
+
+Concurrency Level:      30
+Time taken for tests:   180.000 seconds
+Complete requests:      309963
+Failed requests:        0
+Total transferred:      344988819 bytes
+HTML transferred:       218833878 bytes
+Requests per second:    1722.02 [#/sec] (mean)
+Time per request:       17.421 [ms] (mean)
+Time per request:       0.581 [ms] (mean, across all concurrent requests)
+Transfer rate:          1871.68 [Kbytes/sec] received
+
+Connection Times (ms)
+              min  mean[+/-sd] median   max
+Connect:        0    0   0.1      0      10
+Processing:     2   17  20.9     12    2094
+Waiting:        2   17  20.8     12    2093
+Total:          3   17  20.9     13    2094
+
+Percentage of the requests served within a certain time (ms)
+  50%     13
+  66%     16
+  75%     20
+  80%     23
+  90%     32
+  95%     45
+  98%     69
+  99%     85
+ 100%   2094 (longest request)
