@@ -105,14 +105,21 @@ job "webapp" {
     count = 2
     shutdown_delay = "5s"
 
+    # Evitiamo che una replica di web finisca nel client 1, che ospita solo il db.
     constraint {
       attribute = "${attr.unique.hostname}"
       operator  = "!="
       value     = "nomad-client-1"
     }
 
+    # Distribuisce le repliche tra i client disponibili.
+    spread {
+      attribute = "${node.unique.name}"
+    }
+
     scaling {
       enabled = true
+      min     = 2
       max     = 6
 
       policy {
@@ -122,11 +129,6 @@ job "webapp" {
         check "cpu" {
           source = "nomad-apm"
           query  = "avg_cpu-allocated"
-
-          check_restart {
-            limit = 3
-            grace = "30s"
-          }
 
           strategy "target-value" {
             target = 70
@@ -151,6 +153,12 @@ job "webapp" {
         path     = "/login.php"
         interval = "10s"
         timeout  = "2s"
+
+        # Riavvia la replica dopo tre controlli falliti consecutivi.
+        check_restart {
+          limit = 3
+          grace = "30s"
+        }
       }
     }
 
